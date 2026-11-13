@@ -416,6 +416,44 @@
 				<data>
 				</data>
 			</dict>
+			<dict>
+				<key>Base</key>
+				<string></string>
+				<key>BaseSkip</key>
+				<integer>0</integer>
+				<key>Comment</key>
+				<string>HDAS to HDEF Rename (Fujitsu W680 ALC897)</string>
+				<key>Count</key>
+				<integer>0</integer>
+				<key>Enabled</key>
+				<true/>
+				<key>Find</key>
+				<data>
+				SERBUw==
+				</data>
+				<key>Limit</key>
+				<integer>0</integer>
+				<key>Mask</key>
+				<data>
+				</data>
+				<key>OemTableId</key>
+				<data>
+				</data>
+				<key>Replace</key>
+				<data>
+				SERFRg==
+				</data>
+				<key>ReplaceMask</key>
+				<data>
+				</data>
+				<key>Skip</key>
+				<integer>0</integer>
+				<key>TableLength</key>
+				<integer>0</integer>
+				<key>TableSignature</key>
+				<data>
+				</data>
+			</dict>
 		</array>
 		<key>Quirks</key>
 		<dict>
@@ -1355,7 +1393,7 @@
 				AAAAAAAAAAAAAAAAAAA=
 				</data>
 				<key>boot-args</key>
-				<string>-v keepsyms=1 alcid=69 -wegnoigpu -applekeystore=disabled ahciportlimit=0 hibernatemode=0 agdpmod=pikera -amfipassbeta -lilubetaall msgbuf=1048576 brcmfx-country=US npci=0x2000</string>
+				<string>-v keepsyms=1 alcid=98 -wegnoigpu -applekeystore=disabled ahciportlimit=0 hibernatemode=0 agdpmod=pikera -amfipassbeta -lilubetaall msgbuf=1048576 brcmfx-country=US npci=0x2000</string>
 				<key>csr-active-config</key>
 				<data>
 				/w8AAA==
