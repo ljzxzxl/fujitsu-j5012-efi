@@ -2,7 +2,9 @@
 
 本分支（`simplebcm`）用于验证**不依赖 OCLP-Mod root patch** 的博通无线方案。它是一份可直接写到 U 盘 EFI 分区的完整 EFI，供在空磁盘上全新安装 macOS 后验证使用。
 
-**状态：实验中，未合并 `main`。`main` 仍是已验证可用的 OCLP-Mod「现代无线」方案；主系统 EFI 分区未做任何改动。**
+**状态：已在 500GB 盘全新安装 macOS 26.7.3 实机验证，最终 EFI 与本分支逐字节一致；仍未合并 `main`。`main` 保持已验证可用的 OCLP-Mod「现代无线」方案。**
+
+实机验证的完整过程、已证伪的路径与本机特定结论见 [`docs/SimpleBCM-Validation.md`](SimpleBCM-Validation.md)。
 
 ---
 
@@ -22,7 +24,7 @@
 | 二进制 SHA256 | `08ecab974903a33b6376bb2236c4a47f2e67341ca94d21122530499e150ac929`（与官方 `Extra/manifest.json` 一致） |
 | 项目地址 | https://github.com/laobamac/SimpleBCM |
 
-选择 v1.2.0 而非 v1.2.1-alpha 的原因：issue #7 的「Mac → iPhone 隔空投送失败」在 1.2.0 修复并实测稳定；1.2.1-alpha 虽新增 CN 地区 ch36–48 的 80 MHz 功率记录修复（对应本机历史上 `brcmfx-country=CN` 导致 5G 消失的问题），但属预发布，且 issue #12 记录了 DW1560 上 AirDrop 单向失败。本机继续保留 `brcmfx-country=US`，用不上 CN 修复。
+选择 v1.2.0 而非 v1.2.1-alpha 的原因：issue #7 的「Mac → iPhone 隔空投送失败」在 1.2.0 修复并实测稳定；1.2.1-alpha 虽新增 CN 地区 ch36–48 的 80 MHz 功率记录修复（对应本机历史上 `brcmfx-country=CN` 导致 5G 消失的问题），但属预发布，且 issue #12 记录了 DW1560 上 AirDrop 单向失败。本机继续保留 `brcmfx-country=US`，用不上 CN 修复。**2026-11-16 实机补充：v1.2.1-alpha 已在本机 26.7.3 实测，CLM 补丁正常安装但 5G 仍不可见，确认无效，不要再作为备选项。**
 
 ## 3. 相对 `main` 的改动（`OC/config.plist`）
 
@@ -58,7 +60,7 @@ Lilu → AirportBrcmFixup → SimpleBCM → [AirPortBrcm4360_Injector，Tahoe �
 
 ## 4. 使用方法（推荐 U 盘 + 空磁盘）
 
-本机有两块同名 EFI 分区（500GB 盘的 `disk0s1` 与 1TB 盘的 `disk4s1`），历史上出现过「固件从另一份镜像 EFI 引导，改 config 不生效」的问题。因此**不要把验证版 EFI 写入任何内置盘的 EFI 分区**：
+本机有两块同名 EFI 分区（GPT DiskUUID 分别为 `637D2720-8B4A-4AE8-8FC2-B5E1D7FDF527`（500GB 盘）与 `64C93832-DA29-4BB5-BED2-E7C41E14A1F5`（1TB 盘）），磁盘编号每次重启会互换，历史上出现过「固件从另一份镜像 EFI 引导，改 config 不生效」的问题。因此**不要把验证版 EFI 写入任何内置盘的 EFI 分区**：
 
 1. 准备一个 U 盘，抹为 GPT / FAT32，把本分支仓库内的 `BOOT` 与 `OC` 复制到 U 盘 EFI 分区根目录（`EFI/BOOT`、`EFI/OC`）。
 2. BIOS 启动菜单选择 U 盘引导 OpenCore，选择 macOS 安装器。
@@ -85,9 +87,10 @@ SimpleBCM 包内 `Extra/bcmprobe --scan` 可在本机直接运行作只读诊断
 ## 6. 已知风险
 
 - **必须严格按官方配置片段改，不能只替换 kext**：项目 issue #11 的内核 panic 就是沿用旧 config 导致的；issue #4 的「WiFi 开关打不开 / 0x52 EPWROFF」多因加载顺序错误或 SSDT 屏蔽了网卡。
-- **缺少 `43a3` 的公开实机报告**：仓库 issue 中检索 `43a3` / `DW1820A` / `BCM4350` 为 0 条，`Extra/Validation.json` 明确写有 `hardwareValidation: not-run-by-build`。二进制内建匹配降低了风险，但实机验证仍必要。
+- **`43a3` 的实机验证**：上游仓库 issue 中检索 `43a3` / `DW1820A` / `BCM4350` 为 0 条公开报告，`Extra/Validation.json` 写有 `hardwareValidation: not-run-by-build`；但 2026-11-16 已在本机 500GB 盘完成全新安装实机验证（见 `docs/SimpleBCM-Validation.md`），EFI 可引导、SimpleBCM 栈可加载并注册原生 Skywalk 适配器。
 - **项目较新**：2026-10-25 建库、11-04 正式版；issue 里有内核 panic、WiFi 自动关闭、单向 AirDrop 等已关闭记录。ABI 按 Darwin 主版本 23/24/25 选择载荷，macOS 27 需等作者适配。
-- **Tahoe 特有的速率问题**：issue #10 报告 26.7.2 + `43ba` 只协商 40 MHz / 324 Mbps；若本机出现类似情况，可切 v1.2.1-alpha 并追加 `-sbcmawdlcc`（AWDL 信道共存）或 `-sbcmdma`（Tahoe DMA 优化），或检查 `AirportBrcmFixup` 的国家码设置。
+- **Tahoe 特有的速率 / 5G 可见性问题（实机更正）**：issue #10 报告 26.7.2 + `43ba` 只协商 40 MHz / 324 Mbps。**本机已证伪的路径**：v1.2.1-alpha、`brcmfx-country=#a`、关闭蓝牙、官方 Clean Native Setup（后者还导致无法引导）。5G 可见性应优先从路由器侧调整信道，不要按第 2 节旧建议切 alpha 或加 `-sbcmawdlcc` / `-sbcmdma` 盲目试参，详见 `docs/SimpleBCM-Validation.md`。
+- **不要照搬官方 Clean Native Setup**：移除 `AirPortBrcmNIC_Injector` 后本机无法引导，`AirportBrcmFixup` 栈与 `brcmfx-country=US` 必须保留。
 - **不要在现有主系统上直接启用本 EFI**：残留的 OCLP-Mod root patch 与降版 Skywalk 会冲突。
 
 ## 7. 后续阶段（本次不做）
