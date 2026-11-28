@@ -94,8 +94,8 @@ Before booting with this EFI, please press **F2** at startup to enter the BIOS a
 
 ## ⚠️ Troubleshooting & Notes
 
-1. **OCLP Patches & Cold Boot:** 
-   To drive the obsolete Broadcom network card on macOS 15/26, the system disables Apple's keystore (`-applekeystore=disabled`) and lowers the security level. Occasional code-scrolling freezes on cold boot are normal side effects of these patches. A **forced warm reboot** usually boots directly into the system.
+1. **Security Settings & Cold Boot:** 
+   The current `main` config uses SimpleBCM to inject third-party kexts from the EFI. **No root patch is applied to the system volume — it remains `Sealed: Yes`.** To let those kexts load, the config keeps a reduced security posture: `csr-active-config=ff0f0000` (SIP / Authenticated Root disabled), `SecureBootModel=Disabled`, plus `-applekeystore=disabled` and `-lilubetaall` in boot-args. These are EFI-injection settings, **not OCLP patch leftovers**. Occasional code-scrolling freezes on cold boot usually clear with a **forced warm reboot**; if they persist, run `Reset NVRAM` once from the OC menu.
 2. **AirDrop Not Found:** 
    If devices cannot be found under "Contacts Only" mode, please switch to "Everyone" in the Control Center. Alternatively, execute the following commands in the terminal to reset the hash pool:
    ```bash

@@ -94,8 +94,8 @@
 
 ## ⚠️ 故障排除与注意事项 (Troubleshooting & Notes)
 
-1. **OCLP 补丁与冷启动：** 
-   为了在 macOS 15/26 上驱动被淘汰的博通网卡，系统禁用了苹果密钥库 (`-applekeystore=disabled`) 并降低了安全等级。偶发的冷启动跑码卡死属于此类补丁的正常副作用，通常**强制热重启一次**即可秒进系统。
+1. **安全设置与冷启动：** 
+   当前 `main` 使用 SimpleBCM 从 EFI 注入第三方驱动，**系统卷未打 root patch、仍保持 `Sealed: Yes`**。为让这些 kext 正常加载，config 保留了降低安全等级的设置：`csr-active-config=ff0f0000`（关闭 SIP / Authenticated Root）、`SecureBootModel=Disabled`，以及 boot-args 中的 `-applekeystore=disabled`、`-lilubetaall`。这些是 EFI 注入方案自身的配置，**不是 OCLP 补丁残留**。偶发的冷启动跑码卡死通常**强制热重启一次**即可进入系统；若反复出现，可在 OC 菜单执行一次 `Reset NVRAM`。
 2. **隔空投送 (AirDrop) 搜不到：** 
    若“仅限联系人”模式下搜不到设备，请在控制中心切换为“所有人”。或在终端执行以下命令重置哈希池：
    ```bash
