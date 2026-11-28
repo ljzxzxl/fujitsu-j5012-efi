@@ -33,10 +33,10 @@ Targeting this **5-bay, dual-GPU, multi-NIC** geek-level hardware beast, we have
 | **Main GPU (GPU 1)** | AMD Radeon RX 5700 XT (8GB) | ✅ External via Oculink, host-side link **Gen4 x4** (x16 downstream of the card's internal switch), Metal 3 supported, full hardware encoding/decoding |
 | **Secondary GPU (GPU 2)** | AMD Radeon RX 550 (4GB) Sapphire | ✅ Internal Slot-1 on the CPU PEG1 port, **Gen3 x8**, Metal 2 supported, dual GPUs coexist without conflicts |
 | **Wired Network** | Intel I219-V + Expansion Intel 82576 NS | ✅ Dual Gigabit/Multi-port native drivers |
-| **Wireless/Bluetooth** | Broadcom BCM43xx (DW1820A / Similar Models) | ✅ AirDrop, Handoff, Universal Clipboard perfect (Requires OCLP) |
+| **Wireless/Bluetooth** | Broadcom BCM43xx (DW1820A / Similar Models) | ✅ AirDrop, Handoff, Universal Clipboard perfect (SimpleBCM, **no OCLP root patch**) |
 | **Storage (NVMe)** | Samsung 970 EVO Plus 1TB & 500GB | ✅ Full x4 speed, dual drives/OS, `NVMeFix.kext` recommended |
 | **Storage/Optical (SATA)**| 512GB SSD + 860 EVO 250G + HL-DT-ST DVD Drive | ✅ **Native SATA ports fully working**, no PCI/USB deadlocks |
-| **Audio** | Motherboard Audio + AMD HDMI Audio | ✅ `alcid=69`, perfect multi-channel output, independent audio for both GPUs |
+| **Audio** | Motherboard Audio + AMD HDMI Audio | ✅ `alcid=98`, perfect multi-channel output, independent audio for both GPUs |
 
 > **💡 Dual-GPU Special Note:** In this machine's dual-GPU architecture, one graphics card is installed internally in the chassis, while the other is an external GPU (eGPU) connected via a motherboard PCIe-to-Oculink adapter. Both cards work together perfectly under macOS.
 

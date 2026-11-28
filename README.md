@@ -33,10 +33,10 @@
 | **主显卡 (GPU 1)** | AMD Radeon RX 5700 XT (8GB) | ✅ Oculink 外接，主机侧链路 **Gen4 x4**（卡内 switch 下游 x16），Metal 3 支持，硬件编解码全开 |
 | **副显卡 (GPU 2)** | AMD Radeon RX 550 (4GB) 蓝宝石 | ✅ 机箱内置 Slot-1，走 CPU PEG1 口 **Gen3 x8**，Metal 2 支持，双卡共存无冲突 |
 | **有线网络** | Intel I219-V + 扩展 Intel 82576 NS | ✅ 双千兆/多网口原生驱动 |
-| **无线/蓝牙** | 博通 BCM43xx (DW1820A / 类似型号) | ✅ AirDrop、接力、通用剪贴板完美 (依赖 OCLP) |
+| **无线/蓝牙** | 博通 BCM43xx (DW1820A / 类似型号) | ✅ AirDrop、接力、通用剪贴板完美（SimpleBCM，**免 OCLP root patch**） |
 | **固态 (NVMe)** | Samsung 970 EVO Plus 1TB & 500GB | ✅ x4 满速，双盘双系统，建议打入 `NVMeFix.kext` |
 | **固态/光驱 (SATA)**| 512GB SSD + 860 EVO 250G + HL-DT-ST 光驱 | ✅ **原生 SATA 通道满血复活**，无 PCI/USB 死锁 |
-| **声卡** | 主板自带 + AMD HDMI Audio | ✅ `alcid=69`，各通道输出完美，主副卡音频分离 |
+| **声卡** | 主板自带 + AMD HDMI Audio | ✅ `alcid=98`，各通道输出完美，主副卡音频分离 |
 
 > **💡 双显卡特别说明：** 本机的两张独立显卡中，一张为机箱内置，另一张则是通过主板 PCIe 槽转接 Oculink 接口接入的外接显卡坞（eGPU）实现的，双卡在 macOS 下完美协同工作。
 
