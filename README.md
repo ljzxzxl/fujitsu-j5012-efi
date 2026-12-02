@@ -36,7 +36,7 @@
 | **无线/蓝牙** | 博通 BCM43xx (DW1820A / 类似型号) | ✅ AirDrop、接力、通用剪贴板完美（SimpleBCM，**免 OCLP root patch**） |
 | **固态 (NVMe)** | Samsung 970 EVO Plus 1TB & 500GB | ✅ x4 满速，双盘双系统，建议打入 `NVMeFix.kext` |
 | **固态/光驱 (SATA)**| 512GB SSD + 860 EVO 250G + HL-DT-ST 光驱 | ✅ **原生 SATA 通道满血复活**，无 PCI/USB 死锁 |
-| **声卡** | 主板自带 + AMD HDMI Audio | ✅ `alcid=98`，各通道输出完美，主副卡音频分离 |
+| **声卡 / 音量** | 主板自带 + AMD HDMI Audio | ✅ `alcid=98`，各通道输出完美，主副卡音频分离；HDMI/DP 数字输出由 `DisplayAudio.kext` v0.0.10 补足原生音量/静音控件 |
 
 > **💡 双显卡特别说明：** 本机的两张独立显卡中，一张为机箱内置，另一张则是通过主板 PCIe 槽转接 Oculink 接口接入的外接显卡坞（eGPU）实现的，双卡在 macOS 下完美协同工作。
 
@@ -46,6 +46,7 @@
 
 ### 工作正常 (Working Perfectly)
 - ✅ **双显卡协同架构**：主卡(RX5700XT)负责高负载渲染，副卡(RX550)负责多屏亮机，各自拥有独立的音频通道标签 (`onboard-1` & `onboard-2`)。
+- ✅ **HDMI/DP 原生音量控制**：`DisplayAudio.kext` v0.0.10（Lilu 插件）为没有硬件音量的数字输出注册左/右声道音量与静音控件，系统音量滑块、音量键、控制中心均可调；只衰减 Mac 发出的音频流，不改动显示器硬件音量。其驱动 profile 与 `AppleGFXHDA` 二进制绑定，macOS 升级后需重新确认；`-daoff` 可临时禁用。
 - ✅ **无核显完美硬件解码**：机型绑定 `MacPro7,1`，成功将所有视频硬件解码/编码任务（UVD/VCE）强制分配给 AMD 独立显卡，彻底解决核显无解导致的视频软件闪退问题。
 - ✅ **SATA 接口满血复活 (macOS 15/26)**：解锁了 `CtlnaAHCIPort` 的内核版本限制，并安全移除了对 `AppleAHCIPort` 的 Block 拦截，完美挂载双 SATA 固态及光驱。
 - ✅ **Intel vPro 技术完美兼容**：黑苹果系统的运行与本机支持的 Intel vPro 硬件级管理技术完全不冲突，vPro 的远程管理、KVM 等功能均可正常使用。

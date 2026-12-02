@@ -36,7 +36,7 @@ Targeting this **5-bay, dual-GPU, multi-NIC** geek-level hardware beast, we have
 | **Wireless/Bluetooth** | Broadcom BCM43xx (DW1820A / Similar Models) | ✅ AirDrop, Handoff, Universal Clipboard perfect (SimpleBCM, **no OCLP root patch**) |
 | **Storage (NVMe)** | Samsung 970 EVO Plus 1TB & 500GB | ✅ Full x4 speed, dual drives/OS, `NVMeFix.kext` recommended |
 | **Storage/Optical (SATA)**| 512GB SSD + 860 EVO 250G + HL-DT-ST DVD Drive | ✅ **Native SATA ports fully working**, no PCI/USB deadlocks |
-| **Audio** | Motherboard Audio + AMD HDMI Audio | ✅ `alcid=98`, perfect multi-channel output, independent audio for both GPUs |
+| **Audio / Volume** | Motherboard Audio + AMD HDMI Audio | ✅ `alcid=98`, perfect multi-channel output, independent audio for both GPUs; `DisplayAudio.kext` v0.0.10 adds native volume/mute controls for HDMI/DP output |
 
 > **💡 Dual-GPU Special Note:** In this machine's dual-GPU architecture, one graphics card is installed internally in the chassis, while the other is an external GPU (eGPU) connected via a motherboard PCIe-to-Oculink adapter. Both cards work together perfectly under macOS.
 
@@ -46,6 +46,7 @@ This EFI is not a simple "patchwork"; deep "de-Hackintoshing" tuning has been ap
 
 ### Working Perfectly
 - ✅ **Dual-GPU Collaborative Architecture**: The primary card (RX 5700 XT) handles heavy rendering, while the secondary card (RX 550) handles multi-monitor display, each with independent audio channel labels (`onboard-1` & `onboard-2`).
+- ✅ **Native Volume Control for HDMI/DP**: `DisplayAudio.kext` v0.0.10 (a Lilu plug-in) registers left/right volume and mute controls for digital outputs that have no hardware volume. The system volume slider, volume keys and Control Center all work; it attenuates the audio stream sent by the Mac and does not change the monitor's hardware volume. Its driver profile is tied to the `AppleGFXHDA` binary, so re-verify after a macOS update; `-daoff` disables it for one boot.
 - ✅ **Perfect Hardware Decoding without iGPU**: SMBIOS bound to `MacPro7,1`, successfully forcing all video hardware decoding/encoding tasks (UVD/VCE) to the AMD dedicated GPUs, completely solving software crashes caused by unsupported iGPUs.
 - ✅ **SATA Interface Revived (macOS 15/26)**: Unlocked the kernel version limitation of `CtlnaAHCIPort` and safely removed the block interception on `AppleAHCIPort`, perfectly mounting dual SATA SSDs and the optical drive.
 - ✅ **Intel vPro Technology Perfect Compatibility**: Running the Hackintosh system does not conflict with the native Intel vPro hardware-level management technology. Features like remote management and KVM via vPro work perfectly.
