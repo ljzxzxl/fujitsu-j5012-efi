@@ -6,12 +6,14 @@
 
 - EFI 上 140 个引导文件与 `c3f4122` 逐字节一致，系统卷 `Sealed: Yes`；
 - `cn.laobamac.SimpleBCM 1.2.0` 加载，配合原生 `IO80211Family 1200.13.1` + `IOSkywalkFamily 1.0`；旧的 `IO80211FamilyLegacy` / `AirPort.BrcmNIC` / `AMFIPass` 全部消失；
-- 固件为内嵌的 `AirPortDriverBrcmNIC-1772.1`；5G ch48 / 80 MHz / 802.11ac / 867 Mbps，AirDrop、Auto Unlock、蓝牙均正常，AuxKC 一次重建成功；
+- 固件为内嵌的 `AirPortDriverBrcmNIC-1772.1`；5G ch48 / 80 MHz / 802.11ac / 867 Mbps，蓝牙控制器与 AWDL 均正常，AuxKC 一次重建成功；**当时记的「AirDrop 正常」只是看到 `AirDrop Supported` 静态标志，2026-12-05 实机复测已证伪**，Auto Unlock 等 BLE 功能同样未单独验证；
 - `csr-active-config=ff0f0000` 与 `Authenticated Root: disabled` 是本分支为注入第三方 kext 有意保留的配置，**不是 root patch 残留**。
 
 历史验证基线：2026-11-16 在 500GB 备用盘全新安装 macOS 26.7.3 完成实机验证，最终 EFI 与分支逐字节一致。完整过程、已证伪的路径与本机特定结论见 [`docs/SimpleBCM-Validation.md`](SimpleBCM-Validation.md)。
 
 > 下文第 4、6 节以及「前提：必须在干净、未打过 root patch 的系统上验证」等表述，是 2026-11-16 备用盘验证阶段的历史记录；当时 1TB 主系统卷为 `Sealed: Broken`，该前提已于 11-28 回滚补丁后消除。当前状态以本节与项目笔记为准。
+
+> **2026-12-05/06 状态更正**：AirDrop 在 macOS 26.7.3 + SimpleBCM 下**不可用**。已用 `wdutil` 排除 WiFi / AWDL / SimpleBCM（AWDL Master 6/149、awdl0 双向收发正常），断点在 Tahoe `bluetoothd` 的 LE 广播子系统（广播更新全部被 `Stack is not started` 丢弃）；`-btlfxboardid` 恢复蓝牙扫描但不解决广播，上游 issue #18 判为 Bluetooth-side problems。因此下文第 4、6 节里所有「AirDrop 双向」作为验收项或「正常」结论均为历史记录，不再成立；`-sbcmawdlcc` 现已加入 boot-args 且实机 `AWDLCoexistenceStatus=Active`，但 `Selections=0` 从未选出共存信道，对 AirDrop 无收益。另：SimpleHDA 1.0.2 曾恢复板载 ALC897 音频，12-06 已整体移除，当前仅 HDMI/DP 输出。详见 `README.md` 的「不工作 / 存在缺陷」一节。
 
 ---
 

@@ -33,10 +33,10 @@
 | **主显卡 (GPU 1)** | AMD Radeon RX 5700 XT (8GB) | ✅ Oculink 外接，主机侧链路 **Gen4 x4**（卡内 switch 下游 x16），Metal 3 支持，硬件编解码全开 |
 | **副显卡 (GPU 2)** | AMD Radeon RX 550 (4GB) 蓝宝石 | ✅ 机箱内置 Slot-1，走 CPU PEG1 口 **Gen3 x8**，Metal 2 支持，双卡共存无冲突 |
 | **有线网络** | Intel I219-V + 扩展 Intel 82576 NS | ✅ 双千兆/多网口原生驱动 |
-| **无线/蓝牙** | 博通 BCM43xx (DW1820A / 类似型号) | ✅ AirDrop、接力、通用剪贴板完美（SimpleBCM，**免 OCLP root patch**） |
+| **无线/蓝牙** | 博通 BCM43xx (DW1820A / 类似型号) | ✅ WiFi 5G 与蓝牙控制器工作正常（SimpleBCM 1.2.1，**免 OCLP root patch**）；❌ **AirDrop 不可用**，见「不工作 / 存在缺陷」一节 |
 | **固态 (NVMe)** | Samsung 970 EVO Plus 1TB & 500GB | ✅ x4 满速，双盘双系统，建议打入 `NVMeFix.kext` |
 | **固态/光驱 (SATA)**| 512GB SSD + 860 EVO 250G + HL-DT-ST 光驱 | ✅ **原生 SATA 通道满血复活**，无 PCI/USB 死锁 |
-| **声卡 / 音量** | 主板自带 + AMD HDMI Audio | ✅ `alcid=98`，各通道输出完美，主副卡音频分离；HDMI/DP 数字输出由 `DisplayAudio.kext` v0.0.10 补足原生音量/静音控件 |
+| **声卡 / 音量** | AMD HDMI/DP 数字输出 | ⚠️ macOS 26 (Tahoe) 已移除 `AppleHDA.kext`，板载 ALC897 输入/输出不可用（`alcid=98` 无补丁对象）；当前只有 HDMI/DP 输出，由 `DisplayAudio.kext` v0.0.10 提供原生音量/静音控件 |
 | **外接屏亮度** | DDC/CI (VCP `0x10`) | ✅ `DisplayBrightness.kext` v0.0.45：4K 主屏可用原生亮度滑块；副卡 1600×900 改装屏不回应 DDC/CI，驱动自动跳过 |
 
 > **💡 双显卡特别说明：** 本机的两张独立显卡中，一张为机箱内置，另一张则是通过主板 PCIe 槽转接 Oculink 接口接入的外接显卡坞（eGPU）实现的，双卡在 macOS 下完美协同工作。
@@ -54,11 +54,13 @@
 - ✅ **Intel vPro 技术完美兼容**：黑苹果系统的运行与本机支持的 Intel vPro 硬件级管理技术完全不冲突，vPro 的远程管理、KVM 等功能均可正常使用。
 - ✅ **睡眠与电源策略**：已通过终端底层切断 `tcpkeepalive`、`powernap`、`womp`、`proximitywake`，休眠极其稳定，告别半夜惊醒或睡死。
 - ✅ **冷启动防卡码优化**：将 APFS 的 `SetApfsTrimTimeout` 修改为 `-1`，彻底根除 macOS 15/26 在加载 `libignition` 时因 NVMe 初始化慢引发的死锁卡码难题。
-- ✅ **苹果生态**：iCloud、App Store、隔空投送、随航等全部正常。
+- ✅ **苹果生态**：iCloud、App Store、随航等正常；隔空投送 (AirDrop) 除外，见下节。
 
 ### 不工作 / 存在缺陷 (Not Working / Flaws)
 - ❌ **长时间睡眠死机 (Sleep Death)**：受限于特定硬件架构，短时间休眠可以唤醒，但长时间睡眠必然会导致睡死（唤醒黑屏或直接重启）。建议在系统设置中**完全关闭系统休眠**，此问题大概率无法解决。
 - ❌ Intel UHD Graphics 770 核显（自 Intel 11代起，macOS 彻底失去对核显的支持，必须搭配免驱独显）。
+- ❌ **隔空投送 (AirDrop)**：macOS 26.7.3 (Tahoe) 下 `bluetoothd` 的 LE 广播子系统拒绝广播更新（`Stack is not started`），iPhone 搜不到本机、Mac → iPhone 传输也失败。已排除 WiFi / AWDL / SimpleBCM（`wdutil` 显示 AWDL 双向收发正常）；`-btlfxboardid` 让蓝牙 Transport 从 UART 变为 USB、恢复扫描，但不解决广播问题。Handoff / 通用剪贴板等 BLE 相关功能未单独验证。上游 SimpleBCM issue #18 判为 Bluetooth-side problems，当前无已验证的纯软件完修方案：要么回退 OCLP-Mod（会破坏密封卷、导致系统升级失效），要么换用支持多重 BLE 广播的原装无线网卡。
+- ❌ **板载 ALC897 音频**：Tahoe 不再提供 `/S/L/E/AppleHDA.kext`，AppleALC 无补丁对象，板载输入/输出缺失，仅 HDMI/DP 数字输出可用。`SimpleHDA 1.0.2` 曾通过内存注入 AppleHDA 600.2 成功恢复板载音频，但 2026-12-06 已按决定从 EFI 整体移除；发布包与安装前备份仍保留，需要时可恢复。
 
 ## 📸 屏幕截图 (Screenshots)
 
@@ -99,14 +101,8 @@
 
 1. **安全设置与冷启动：** 
    当前 `main` 使用 SimpleBCM 从 EFI 注入第三方驱动，**系统卷未打 root patch、仍保持 `Sealed: Yes`**。为让这些 kext 正常加载，config 保留了降低安全等级的设置：`csr-active-config=ff0f0000`（关闭 SIP / Authenticated Root）、`SecureBootModel=Disabled`，以及 boot-args 中的 `-applekeystore=disabled`、`-lilubetaall`。这些是 EFI 注入方案自身的配置，**不是 OCLP 补丁残留**。偶发的冷启动跑码卡死通常**强制热重启一次**即可进入系统；若反复出现，可在 OC 菜单执行一次 `Reset NVRAM`。
-2. **隔空投送 (AirDrop) 搜不到：** 
-   若“仅限联系人”模式下搜不到设备，请在控制中心切换为“所有人”。或在终端执行以下命令重置哈希池：
-   ```bash
-   defaults delete com.apple.sharingd AirDropRandomHashUUIDKey1
-   defaults delete com.apple.sharingd AirDropRandomHashUUIDKey2
-   defaults delete com.apple.sharingd "HashManager-LastDeviceIDHashKey"
-   killall sharingd
-   ```
+2. **隔空投送 (AirDrop) 搜不到：**
+   这是当前配置的**已知限制**，不是设置问题，详见上节「不工作 / 存在缺陷」。故障在 Tahoe `bluetoothd` 的 LE 广播子系统，与「仅限联系人 / 所有人」开关和 `sharingd` 哈希池无关；重置 `AirDropRandomHashUUIDKey` 或 `killall sharingd` 均已实测无效，**也不要为此回滚 WiFi kext**（`brcmfx-country=US` 必须保留，改成 CN 会导致 5G 消失）。可用的判据：`wdutil info` 看 AWDL 状态（当前双向收发正常），`system_profiler SPBluetoothDataType` 应显示 `Transport: USB`（依赖 boot-args 中的 `-btlfxboardid`）。
 3. **NVRAM 重置 (至关重要)：** 
    每次更新 EFI（尤其是修改了 config.plist 中的底层 SATA 或核心驱动逻辑后），**首次引导时务必在 OC 菜单按空格键选择 `Reset NVRAM` 并回车执行**，否则新的驱动策略可能无法生效甚至导致内核崩溃。
 4. **三星 NVMe 固态硬盘：**

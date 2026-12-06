@@ -33,10 +33,10 @@ Targeting this **5-bay, dual-GPU, multi-NIC** geek-level hardware beast, we have
 | **Main GPU (GPU 1)** | AMD Radeon RX 5700 XT (8GB) | ✅ External via Oculink, host-side link **Gen4 x4** (x16 downstream of the card's internal switch), Metal 3 supported, full hardware encoding/decoding |
 | **Secondary GPU (GPU 2)** | AMD Radeon RX 550 (4GB) Sapphire | ✅ Internal Slot-1 on the CPU PEG1 port, **Gen3 x8**, Metal 2 supported, dual GPUs coexist without conflicts |
 | **Wired Network** | Intel I219-V + Expansion Intel 82576 NS | ✅ Dual Gigabit/Multi-port native drivers |
-| **Wireless/Bluetooth** | Broadcom BCM43xx (DW1820A / Similar Models) | ✅ AirDrop, Handoff, Universal Clipboard perfect (SimpleBCM, **no OCLP root patch**) |
+| **Wireless/Bluetooth** | Broadcom BCM43xx (DW1820A / Similar Models) | ✅ Wi-Fi 5 GHz and the Bluetooth controller work (SimpleBCM 1.2.1, **no OCLP root patch**); ❌ **AirDrop does not work** — see "Not Working / Flaws" |
 | **Storage (NVMe)** | Samsung 970 EVO Plus 1TB & 500GB | ✅ Full x4 speed, dual drives/OS, `NVMeFix.kext` recommended |
 | **Storage/Optical (SATA)**| 512GB SSD + 860 EVO 250G + HL-DT-ST DVD Drive | ✅ **Native SATA ports fully working**, no PCI/USB deadlocks |
-| **Audio / Volume** | Motherboard Audio + AMD HDMI Audio | ✅ `alcid=98`, perfect multi-channel output, independent audio for both GPUs; `DisplayAudio.kext` v0.0.10 adds native volume/mute controls for HDMI/DP output |
+| **Audio / Volume** | AMD HDMI/DP digital output | ⚠️ macOS 26 (Tahoe) no longer ships `AppleHDA.kext`, so the onboard ALC897 input/output is unavailable (`alcid=98` has no patch target); only HDMI/DP output works, with native volume/mute controls provided by `DisplayAudio.kext` v0.0.10 |
 | **External Display Brightness** | DDC/CI (VCP `0x10`) | ✅ `DisplayBrightness.kext` v0.0.45: native brightness slider on the 4K main display; the 1600x900 modded panel on the secondary card never answers DDC/CI and is skipped |
 
 > **💡 Dual-GPU Special Note:** In this machine's dual-GPU architecture, one graphics card is installed internally in the chassis, while the other is an external GPU (eGPU) connected via a motherboard PCIe-to-Oculink adapter. Both cards work together perfectly under macOS.
@@ -54,11 +54,13 @@ This EFI is not a simple "patchwork"; deep "de-Hackintoshing" tuning has been ap
 - ✅ **Intel vPro Technology Perfect Compatibility**: Running the Hackintosh system does not conflict with the native Intel vPro hardware-level management technology. Features like remote management and KVM via vPro work perfectly.
 - ✅ **Sleep & Power Management**: Underlying power strategies (`tcpkeepalive`, `powernap`, `womp`, `proximitywake`) have been disabled via terminal. Sleep is extremely stable, saying goodbye to random wake-ups or sleep death.
 - ✅ **Cold Boot Anti-Freeze Optimization**: Changed APFS `SetApfsTrimTimeout` to `-1`, completely eradicating the deadlock freeze caused by slow NVMe initialization when loading `libignition` in macOS 15/26.
-- ✅ **Apple Ecosystem**: iCloud, App Store, AirDrop, Sidecar, etc., all work normally.
+- ✅ **Apple Ecosystem**: iCloud, App Store, Sidecar, etc. work normally; AirDrop is the exception, see next section.
 
 ### Not Working / Flaws
 - ❌ **Long-term Sleep Death**: Limited by specific hardware architecture, short-term sleep can wake up, but long-term sleep will inevitably lead to sleep death (black screen on wake or direct reboot). It is recommended to **completely disable system sleep** in System Settings. This issue is highly likely unsolvable.
 - ❌ Intel UHD Graphics 770 (Since Intel 11th Gen, macOS completely dropped support for iGPUs; a natively supported dGPU is mandatory).
+- ❌ **AirDrop**: On macOS 26.7.3 (Tahoe), `bluetoothd`'s LE advertising subsystem drops every advertising update (`Stack is not started`), so an iPhone cannot discover this Mac and Mac → iPhone transfers fail. Wi-Fi / AWDL / SimpleBCM have been ruled out (`wdutil` shows bidirectional AWDL traffic). `-btlfxboardid` switches the Bluetooth transport from UART to USB and restores scanning, but does not fix advertising. Handoff / Universal Clipboard and other BLE-dependent features were not separately verified. Upstream SimpleBCM issue #18 classifies this as a Bluetooth-side problem; there is no verified software-only fix — either revert to OCLP-Mod (breaks the sealed system volume and system updates) or replace the card with an original controller that supports multiple BLE advertising sets.
+- ❌ **Onboard ALC897 audio**: Tahoe no longer ships `/S/L/E/AppleHDA.kext`, so AppleALC has no patch target and onboard input/output is missing; only HDMI/DP digital output is available. `SimpleHDA 1.0.2` once restored it by injecting AppleHDA 600.2 into memory, but it was removed from the EFI on 2026-12-06 by decision; the release package and the pre-install backup are kept for recovery.
 
 ## 📸 Screenshots
 
@@ -99,14 +101,8 @@ Before booting with this EFI, please press **F2** at startup to enter the BIOS a
 
 1. **Security Settings & Cold Boot:** 
    The current `main` config uses SimpleBCM to inject third-party kexts from the EFI. **No root patch is applied to the system volume — it remains `Sealed: Yes`.** To let those kexts load, the config keeps a reduced security posture: `csr-active-config=ff0f0000` (SIP / Authenticated Root disabled), `SecureBootModel=Disabled`, plus `-applekeystore=disabled` and `-lilubetaall` in boot-args. These are EFI-injection settings, **not OCLP patch leftovers**. Occasional code-scrolling freezes on cold boot usually clear with a **forced warm reboot**; if they persist, run `Reset NVRAM` once from the OC menu.
-2. **AirDrop Not Found:** 
-   If devices cannot be found under "Contacts Only" mode, please switch to "Everyone" in the Control Center. Alternatively, execute the following commands in the terminal to reset the hash pool:
-   ```bash
-   defaults delete com.apple.sharingd AirDropRandomHashUUIDKey1
-   defaults delete com.apple.sharingd AirDropRandomHashUUIDKey2
-   defaults delete com.apple.sharingd "HashManager-LastDeviceIDHashKey"
-   killall sharingd
-   ```
+2. **AirDrop Not Found:**
+   This is a **known limitation** of the current setup, not a settings problem — see "Not Working / Flaws" above. The failure is in Tahoe's `bluetoothd` LE advertising subsystem; it is unrelated to the "Contacts Only / Everyone" switch and to the `sharingd` hash pool. Resetting `AirDropRandomHashUUIDKey` or running `killall sharingd` was verified ineffective, and **do not roll back the Wi-Fi kexts for this** (`brcmfx-country=US` must stay; CN makes 5 GHz disappear). Useful checks: `wdutil info` for AWDL (currently healthy in both directions), and `system_profiler SPBluetoothDataType`, which should report `Transport: USB` (requires `-btlfxboardid` in boot-args).
 3. **NVRAM Reset (Crucial):** 
    Every time the EFI is updated (especially when underlying SATA or core driver logic in config.plist is modified), **you must press the spacebar in the OC menu during the first boot, select `Reset NVRAM`, and hit enter**, otherwise the new driver strategies may not take effect or may even cause kernel panics.
 4. **Samsung NVMe SSDs:**
