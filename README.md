@@ -34,7 +34,7 @@
 | **副显卡 (GPU 2)** | AMD Radeon RX 550 (4GB) 蓝宝石 | ✅ 机箱内置 Slot-1，走 CPU PEG1 口 **Gen3 x8**，Metal 2 支持，双卡共存无冲突 |
 | **有线网络** | Intel I219-V + 扩展 Intel 82576 NS | ✅ 双千兆/多网口原生驱动 |
 | **无线/蓝牙** | 博通 BCM43xx (DW1820A / 类似型号) | ✅ WiFi 5G 与蓝牙控制器工作正常（SimpleBCM 1.2.1，**免 OCLP root patch**）；❌ **AirDrop 不可用**，见「不工作 / 存在缺陷」一节 |
-| **固态 (NVMe)** | Samsung 970 EVO Plus 1TB & 500GB | ✅ x4 满速，双盘双系统，建议打入 `NVMeFix.kext` |
+| **固态 (NVMe)** | Samsung 970 EVO Plus 1TB & 500GB | ✅ x4 满速，双盘双系统；`NVMeFix.kext` 1.1.3 已启用并加载（NVMe 电源管理） |
 | **固态/光驱 (SATA)**| 512GB SSD + 860 EVO 250G + HL-DT-ST 光驱 | ✅ **原生 SATA 通道满血复活**，无 PCI/USB 死锁 |
 | **声卡 / 音量** | AMD HDMI/DP 数字输出 | ⚠️ macOS 26 (Tahoe) 已移除 `AppleHDA.kext`，板载 ALC897 输入/输出不可用（`alcid=98` 无补丁对象）；当前只有 HDMI/DP 输出，由 `DisplayAudio.kext` v0.0.10 提供原生音量/静音控件 |
 | **外接屏亮度** | DDC/CI (VCP `0x10`) | ✅ `DisplayBrightness.kext` v0.0.45：4K 主屏可用原生亮度滑块；副卡 1600×900 改装屏不回应 DDC/CI，驱动自动跳过 |
@@ -52,12 +52,12 @@
 - ✅ **无核显完美硬件解码**：机型绑定 `MacPro7,1`，成功将所有视频硬件解码/编码任务（UVD/VCE）强制分配给 AMD 独立显卡，彻底解决核显无解导致的视频软件闪退问题。
 - ✅ **SATA 接口满血复活 (macOS 15/26)**：解锁了 `CtlnaAHCIPort` 的内核版本限制，并安全移除了对 `AppleAHCIPort` 的 Block 拦截，完美挂载双 SATA 固态及光驱。
 - ✅ **Intel vPro 技术完美兼容**：黑苹果系统的运行与本机支持的 Intel vPro 硬件级管理技术完全不冲突，vPro 的远程管理、KVM 等功能均可正常使用。
-- ✅ **睡眠与电源策略**：已通过终端底层切断 `tcpkeepalive`、`powernap`、`womp`、`proximitywake`，休眠极其稳定，告别半夜惊醒或睡死。
-- ✅ **冷启动防卡码优化**：将 APFS 的 `SetApfsTrimTimeout` 修改为 `-1`，彻底根除 macOS 15/26 在加载 `libignition` 时因 NVMe 初始化慢引发的死锁卡码难题。
+- ✅ **电源策略**：系统休眠已全面禁用（`sleep` / `disksleep` / `hibernatemode` / `standby` / `powernap` / `proximitywake` / `womp` 均为 0），仅保留 `displaysleep 10` 让显示器 10 分钟后关闭；`tcpkeepalive` 保持系统默认的 1。目的是规避长时间睡眠死机，不再依赖休眠稳定性。
+- ℹ️ **启动卡码 / 显示器无输出的真因（2026-12-06 定位）**：`Kernel->Quirks->SetApfsTrimTimeout=-1` 作为历史优化项保留，但实机日志（`*gpuRestart`、`WindowServer_*_userspace_watchdog_timeout.spin`、`shutdown_stall`、`Kernel-*.panic`）证明，卡码与黑屏源于 RX 5700 XT (Navi10) 反复 `GPU Reset`（`AMDRadeonX6000` / SDMA0）→ framebuffer 全 `IOFB0Hz=Yes`、0 EDID → WindowServer 看门狗死机 → 关机 stall → SMC watchdog panic；**与 NVMe 初始化、EFI/kext、线缆、显示器电源均无关，换 SN850X 也解决不了**。正确处置是关机后显卡坞/整机彻底断电 15–30 秒再冷启，不要用热 `reboot`。
 - ✅ **苹果生态**：iCloud、App Store、随航等正常；隔空投送 (AirDrop) 除外，见下节。
 
 ### 不工作 / 存在缺陷 (Not Working / Flaws)
-- ❌ **长时间睡眠死机 (Sleep Death)**：受限于特定硬件架构，短时间休眠可以唤醒，但长时间睡眠必然会导致睡死（唤醒黑屏或直接重启）。建议在系统设置中**完全关闭系统休眠**，此问题大概率无法解决。
+- ⚠️ **长时间睡眠死机 (Sleep Death，已规避)**：历史上长时间休眠必然睡死（唤醒黑屏或直接重启）。现已通过 `pmset` 把系统/磁盘休眠全部关掉（见上节），仅保留显示器休眠；**不要重新启用系统休眠**。这是规避而非修复，根因未根治。
 - ❌ Intel UHD Graphics 770 核显（自 Intel 11代起，macOS 彻底失去对核显的支持，必须搭配免驱独显）。
 - ❌ **隔空投送 (AirDrop)**：macOS 26.7.3 (Tahoe) 下 `bluetoothd` 的 LE 广播子系统拒绝广播更新（`Stack is not started`），iPhone 搜不到本机、Mac → iPhone 传输也失败。已排除 WiFi / AWDL / SimpleBCM（`wdutil` 显示 AWDL 双向收发正常）；`-btlfxboardid` 让蓝牙 Transport 从 UART 变为 USB、恢复扫描，但不解决广播问题。Handoff / 通用剪贴板等 BLE 相关功能未单独验证。上游 SimpleBCM issue #18 判为 Bluetooth-side problems，当前无已验证的纯软件完修方案：要么回退 OCLP-Mod（会破坏密封卷、导致系统升级失效），要么换用支持多重 BLE 广播的原装无线网卡。
 - ❌ **板载 ALC897 音频**：Tahoe 不再提供 `/S/L/E/AppleHDA.kext`，AppleALC 无补丁对象，板载输入/输出缺失，仅 HDMI/DP 数字输出可用。`SimpleHDA 1.0.2` 曾通过内存注入 AppleHDA 600.2 成功恢复板载音频，但 2026-12-06 已按决定从 EFI 整体移除；发布包与安装前备份仍保留，需要时可恢复。
@@ -100,13 +100,13 @@
 ## ⚠️ 故障排除与注意事项 (Troubleshooting & Notes)
 
 1. **安全设置与冷启动：** 
-   当前 `main` 使用 SimpleBCM 从 EFI 注入第三方驱动，**系统卷未打 root patch、仍保持 `Sealed: Yes`**。为让这些 kext 正常加载，config 保留了降低安全等级的设置：`csr-active-config=ff0f0000`（关闭 SIP / Authenticated Root）、`SecureBootModel=Disabled`，以及 boot-args 中的 `-applekeystore=disabled`、`-lilubetaall`。这些是 EFI 注入方案自身的配置，**不是 OCLP 补丁残留**。偶发的冷启动跑码卡死通常**强制热重启一次**即可进入系统；若反复出现，可在 OC 菜单执行一次 `Reset NVRAM`。
+   当前 `main` 使用 SimpleBCM 从 EFI 注入第三方驱动，**系统卷未打 root patch、仍保持 `Sealed: Yes`**。为让这些 kext 正常加载，config 保留了降低安全等级的设置：`csr-active-config=ff0f0000`（关闭 SIP / Authenticated Root）、`SecureBootModel=Disabled`，以及 boot-args 中的 `-applekeystore=disabled`、`-lilubetaall`。这些是 EFI 注入方案自身的配置，**不是 OCLP 补丁残留**。若开机卡码或显示器全无输出，先查 `/Library/Logs/DiagnosticReports/*gpuRestart` 有没有新的 `GPU Reset` 报告；有就直接关机、显卡坞与整机彻底断电 15–30 秒再冷启，**不要用热 `reboot`，也不要为此改 EFI 或清 NVRAM**（详见下节第 3 条）。
 2. **隔空投送 (AirDrop) 搜不到：**
    这是当前配置的**已知限制**，不是设置问题，详见上节「不工作 / 存在缺陷」。故障在 Tahoe `bluetoothd` 的 LE 广播子系统，与「仅限联系人 / 所有人」开关和 `sharingd` 哈希池无关；重置 `AirDropRandomHashUUIDKey` 或 `killall sharingd` 均已实测无效，**也不要为此回滚 WiFi kext**（`brcmfx-country=US` 必须保留，改成 CN 会导致 5G 消失）。可用的判据：`wdutil info` 看 AWDL 状态（当前双向收发正常），`system_profiler SPBluetoothDataType` 应显示 `Transport: USB`（依赖 boot-args 中的 `-btlfxboardid`）。
-3. **NVRAM 重置 (至关重要)：** 
-   每次更新 EFI（尤其是修改了 config.plist 中的底层 SATA 或核心驱动逻辑后），**首次引导时务必在 OC 菜单按空格键选择 `Reset NVRAM` 并回车执行**，否则新的驱动策略可能无法生效甚至导致内核崩溃。
+3. **NVRAM 重置（一般不需要）：**
+   `config.plist` 的 `NVRAM->Delete` 已包含 `boot-args`、`csr-active-config` 等变量且 `WriteFlash=True`，OpenCore 每次启动都会先删再按 config 写回。因此**修改 boot-args 或 config.plist 后只需重启**，再用 `sysctl -n kern.bootargs` 验证即可，不必在 OC 菜单手动执行 `Reset NVRAM`。该操作只在排查「不干净关机后残留的异常 NVRAM 变量」时偶尔使用；清完 OC 仍会按 config 重新写回，不会丢失引导配置。
 4. **三星 NVMe 固态硬盘：**
-   当前使用了两根三星 970 EVO Plus。由于其原厂主控与苹果原生驱动的兼容性问题，建议在后期配置中加入并启用 `NVMeFix.kext` 以防止高负载下的 Kernel Panic。
+   当前使用两根三星 970 EVO Plus。`NVMeFix.kext` 1.1.3 已在 `Kernel->Add[30]` 启用（`kmutil showloaded` 可见 `org.acidanthera.NVMeFix (1.1.3)`），用于 NVMe 电源管理，**无需再添加**。两盘 SMART 正常、无 NVMe I/O 错误；启动卡码与 NVMe 无关，换 SN850X 不能解决（真因见上节）。
 
 ## 🔄 更新日志 (Changelog)
 
