@@ -34,9 +34,9 @@
 | **副显卡 (GPU 2)** | AMD Radeon RX 550 (4GB) 蓝宝石 | ✅ 机箱内置 Slot-1，走 CPU PEG1 口 **Gen3 x8**，Metal 2 支持，双卡共存无冲突 |
 | **有线网络** | Intel I219-V + 扩展 Intel 82576 NS | ✅ 双千兆/多网口原生驱动 |
 | **无线/蓝牙** | 博通 BCM43xx (DW1820A / 类似型号) | ✅ WiFi 5G 与蓝牙控制器工作正常（SimpleBCM 1.2.1，**免 OCLP root patch**）；❌ **AirDrop 不可用**，见「不工作 / 存在缺陷」一节 |
-| **固态 (NVMe)** | Samsung 970 EVO Plus 1TB & 500GB | ✅ x4 满速，双盘双系统；`NVMeFix.kext` 1.1.3 已启用并加载（NVMe 电源管理） |
+| **固态 (NVMe)** | Samsung 970 EVO Plus 1TB & 500GB | ✅ x4 满速，双盘双系统；`NVMeFix.kext` 1.1.4 已启用并加载（NVMe 电源管理） |
 | **固态/光驱 (SATA)**| 512GB SSD + 860 EVO 250G + HL-DT-ST 光驱 | ✅ **原生 SATA 通道满血复活**，无 PCI/USB 死锁 |
-| **声卡 / 音量** | AMD HDMI/DP 数字输出 | ⚠️ macOS 26 (Tahoe) 已移除 `AppleHDA.kext`，板载 ALC897 输入/输出不可用（`alcid=98` 无补丁对象）；当前只有 HDMI/DP 输出，由 `DisplayAudio.kext` v0.0.10 提供原生音量/静音控件 |
+| **声卡 / 音量** | 板载 ALC897 + AMD HDMI/DP 数字输出 | ✅ **板载输入/输出已恢复**（`SimpleHDA.kext` 1.0.3 内存注入原版 AppleHDA，`layout-id=7`）：内建麦克风 / 内建线路输入 / 内建扬声器均可用；HDMI/DP 输出由 `DisplayAudio.kext` v0.0.10 提供原生音量/静音控件，仍为默认输出 |
 | **外接屏亮度** | DDC/CI (VCP `0x10`) | ✅ `DisplayBrightness.kext` v0.0.45：4K 主屏可用原生亮度滑块；副卡 1600×900 改装屏不回应 DDC/CI，驱动自动跳过 |
 
 > **💡 双显卡特别说明：** 本机的两张独立显卡中，一张为机箱内置，另一张则是通过主板 PCIe 槽转接 Oculink 接口接入的外接显卡坞（eGPU）实现的，双卡在 macOS 下完美协同工作。
@@ -48,6 +48,7 @@
 ### 工作正常 (Working Perfectly)
 - ✅ **双显卡协同架构**：主卡(RX5700XT)负责高负载渲染，副卡(RX550)负责多屏亮机，各自拥有独立的音频通道标签 (`onboard-1` & `onboard-2`)。
 - ✅ **HDMI/DP 原生音量控制**：`DisplayAudio.kext` v0.0.10（Lilu 插件）为没有硬件音量的数字输出注册左/右声道音量与静音控件，系统音量滑块、音量键、控制中心均可调；只衰减 Mac 发出的音频流，不改动显示器硬件音量。其驱动 profile 与 `AppleGFXHDA` 二进制绑定，macOS 升级后需重新确认；`-daoff` 可临时禁用。
+- ✅ **板载 ALC897 音频（2026-12-16 恢复）**：macOS 26 (Tahoe) 已移除 `/S/L/E/AppleHDA.kext`，AppleALC 无补丁对象。`SimpleHDA.kext` 1.0.3（`cn.laobamac.SimpleHDA`，`MinKernel=25.0.0`）经 Lilu 内存注入原版 AppleHDA，实测 `SimpleHDABackend=native`、`EnginesPublished=4`，**内建麦克风 / 内建线路输入 / 内建扬声器全部可用**。走 SimpleHDA 自带 `HDAConfigDefault`（`layout-id=7` / `alc-layout-id=0x62`），**不是 `alcid=98` 生效**；AppleALC 1.9.9 保留给旧系统。增删该 kext 会触发 AuxKC 重建，需重启（可能二次）才生效。
 - ✅ **外接显示器原生亮度控制**：`DisplayBrightness.kext` v0.0.45（Lilu 插件）通过 DDC/CI 的 VCP `0x10` 发布系统原生 `brightness` 参数，亮度滑块可真实写入显示器硬件并回读校验。RX 5700 XT 上的 4K 通用驱动板已实机验证（16 → 40 → 16 可逆写入、`verified-readback`）；RX 550 上的 1600×900 DP 改装板始终不回应 DDC/CI（`kIOReturnIOError`），驱动不会给它发布控件，也不影响另一台屏。排查时先确认驱动板 OSD 里的 DDC/CI 开关；`-dbgetonly` 只读探测、`-dboff` 单启动禁用。
 - ✅ **无核显完美硬件解码**：机型绑定 `MacPro7,1`，成功将所有视频硬件解码/编码任务（UVD/VCE）强制分配给 AMD 独立显卡，彻底解决核显无解导致的视频软件闪退问题。
 - ✅ **SATA 接口满血复活 (macOS 15/26)**：解锁了 `CtlnaAHCIPort` 的内核版本限制，并安全移除了对 `AppleAHCIPort` 的 Block 拦截，完美挂载双 SATA 固态及光驱。
@@ -60,7 +61,6 @@
 - ⚠️ **长时间睡眠死机 (Sleep Death，已规避)**：历史上长时间休眠必然睡死（唤醒黑屏或直接重启）。现已通过 `pmset` 把系统/磁盘休眠全部关掉（见上节），仅保留显示器休眠；**不要重新启用系统休眠**。这是规避而非修复，根因未根治。
 - ❌ Intel UHD Graphics 770 核显（自 Intel 11代起，macOS 彻底失去对核显的支持，必须搭配免驱独显）。
 - ❌ **隔空投送 (AirDrop)**：macOS 26.7.3 (Tahoe) 下 `bluetoothd` 的 LE 广播子系统拒绝广播更新（`Stack is not started`），iPhone 搜不到本机、Mac → iPhone 传输也失败。已排除 WiFi / AWDL / SimpleBCM（`wdutil` 显示 AWDL 双向收发正常）；`-btlfxboardid` 让蓝牙 Transport 从 UART 变为 USB、恢复扫描，但不解决广播问题。Handoff / 通用剪贴板等 BLE 相关功能未单独验证。上游 SimpleBCM issue #18 判为 Bluetooth-side problems，当前无已验证的纯软件完修方案：要么回退 OCLP-Mod（会破坏密封卷、导致系统升级失效），要么换用支持多重 BLE 广播的原装无线网卡。
-- ❌ **板载 ALC897 音频**：Tahoe 不再提供 `/S/L/E/AppleHDA.kext`，AppleALC 无补丁对象，板载输入/输出缺失，仅 HDMI/DP 数字输出可用。`SimpleHDA 1.0.2` 曾通过内存注入 AppleHDA 600.2 成功恢复板载音频，但 2026-12-06 已按决定从 EFI 整体移除；发布包与安装前备份仍保留，需要时可恢复。
 
 ## 📸 屏幕截图 (Screenshots)
 
